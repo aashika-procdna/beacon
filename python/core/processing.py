@@ -1191,12 +1191,14 @@ def transform_single_channel(
     raw_s = df[channel].copy()
 
     pop_s = None
-    if pop_column:
-        if isinstance(pop_column, list):
+    if pop_column is not None:
+        if isinstance(pop_column, pd.Series):
+            pop_s = pop_column
+        elif isinstance(pop_column, list):
             valid_pops = [c for c in pop_column if c in df.columns]
             if valid_pops:
                 pop_s = df[valid_pops].apply(pd.to_numeric, errors="coerce").fillna(0.0).sum(axis=1)
-        elif isinstance(pop_column, str) and pop_column in df.columns:
+        elif isinstance(pop_column, str) and pop_column.strip() and pop_column in df.columns:
             pop_s = pd.to_numeric(df[pop_column], errors="coerce").fillna(1.0)
 
     norm_s = normalize_series_vectorized(raw_s, normalization, pop_s)
@@ -1224,7 +1226,7 @@ def transform_single_channel(
 
 
 # ---------------------------------------------------------------------------
-# Strict Channel-Specific Optimization Search Spaces (Decay step 0.05, Power/Log step 0.10)
+# Strict Channel-Specific Optimization Search Spaces
 # ---------------------------------------------------------------------------
 def get_channel_parameter_search_space(channel_name: str) -> Dict[str, Any]:
     """
@@ -1242,9 +1244,6 @@ def get_channel_parameter_search_space(channel_name: str) -> Dict[str, Any]:
             "decays": [0.50, 0.55, 0.60, 0.65, 0.70, 0.75, 0.80],
             "horizons": [2, 3, 4],
             "saturations": [("power", 0.4, 1.0), ("power", 0.5, 1.0), ("power", 0.6, 1.0), ("power", 0.7, 1.0)],
-            "sat_choice_optuna": ["power"],
-            "power_k_optuna": [0.4, 0.5, 0.6, 0.7],
-            "log_k_optuna": [1.0],
             "default_sat": "power",
             "default_param": 0.5,
         }
@@ -1261,9 +1260,6 @@ def get_channel_parameter_search_space(channel_name: str) -> Dict[str, Any]:
                 ("log", 0.5, 0.9), ("log", 0.5, 1.0), ("log", 0.5, 1.1), ("log", 0.5, 1.2),
                 ("log", 0.5, 1.3), ("log", 0.5, 1.4), ("log", 0.5, 1.5)
             ],
-            "sat_choice_optuna": ["log"],
-            "power_k_optuna": [0.5],
-            "log_k_optuna": [0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5],
             "default_sat": "log",
             "default_param": 1.0,
         }
@@ -1276,9 +1272,6 @@ def get_channel_parameter_search_space(channel_name: str) -> Dict[str, Any]:
             "decays": [0.50, 0.55, 0.60, 0.65, 0.70, 0.75, 0.80, 0.85],
             "horizons": [3, 4, 5, 6],
             "saturations": [("power", 0.5, 1.0), ("power", 0.6, 1.0), ("power", 0.7, 1.0), ("power", 0.8, 1.0)],
-            "sat_choice_optuna": ["power"],
-            "power_k_optuna": [0.5, 0.6, 0.7, 0.8],
-            "log_k_optuna": [1.0],
             "default_sat": "power",
             "default_param": 0.6,
         }
@@ -1295,9 +1288,6 @@ def get_channel_parameter_search_space(channel_name: str) -> Dict[str, Any]:
                 ("log", 0.5, 0.9), ("log", 0.5, 1.0), ("log", 0.5, 1.1), ("log", 0.5, 1.2),
                 ("log", 0.5, 1.3), ("log", 0.5, 1.4), ("log", 0.5, 1.5)
             ],
-            "sat_choice_optuna": ["log"],
-            "power_k_optuna": [0.5],
-            "log_k_optuna": [0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5],
             "default_sat": "log",
             "default_param": 1.0,
         }
@@ -1310,9 +1300,6 @@ def get_channel_parameter_search_space(channel_name: str) -> Dict[str, Any]:
             "decays": [0.30, 0.35, 0.40, 0.45, 0.50, 0.55, 0.60],
             "horizons": [1, 2, 3],
             "saturations": [("power", 0.4, 1.0), ("power", 0.5, 1.0), ("power", 0.6, 1.0), ("power", 0.7, 1.0)],
-            "sat_choice_optuna": ["power"],
-            "power_k_optuna": [0.4, 0.5, 0.6, 0.7],
-            "log_k_optuna": [1.0],
             "default_sat": "power",
             "default_param": 0.5,
         }
@@ -1325,9 +1312,6 @@ def get_channel_parameter_search_space(channel_name: str) -> Dict[str, Any]:
             "decays": [0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50],
             "horizons": [1, 2, 3],
             "saturations": [("power", 0.5, 1.0), ("power", 0.6, 1.0), ("power", 0.7, 1.0), ("power", 0.8, 1.0)],
-            "sat_choice_optuna": ["power"],
-            "power_k_optuna": [0.5, 0.6, 0.7, 0.8],
-            "log_k_optuna": [1.0],
             "default_sat": "power",
             "default_param": 0.6,
         }
@@ -1344,9 +1328,6 @@ def get_channel_parameter_search_space(channel_name: str) -> Dict[str, Any]:
                 ("log", 0.5, 0.9), ("log", 0.5, 1.0), ("log", 0.5, 1.1), ("log", 0.5, 1.2),
                 ("log", 0.5, 1.3), ("log", 0.5, 1.4), ("log", 0.5, 1.5)
             ],
-            "sat_choice_optuna": ["log"],
-            "power_k_optuna": [0.5],
-            "log_k_optuna": [0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5],
             "default_sat": "log",
             "default_param": 1.0,
         }
@@ -1362,9 +1343,6 @@ def get_channel_parameter_search_space(channel_name: str) -> Dict[str, Any]:
                 ("log", 0.5, 0.5), ("log", 0.5, 0.6), ("log", 0.5, 0.7),
                 ("log", 0.5, 0.8), ("log", 0.5, 0.9), ("log", 0.5, 1.0)
             ],
-            "sat_choice_optuna": ["log"],
-            "power_k_optuna": [0.5],
-            "log_k_optuna": [0.5, 0.6, 0.7, 0.8, 0.9, 1.0],
             "default_sat": "log",
             "default_param": 0.8,
         }
@@ -1377,9 +1355,6 @@ def get_channel_parameter_search_space(channel_name: str) -> Dict[str, Any]:
             "decays": [0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50],
             "horizons": [1, 2, 3],
             "saturations": [("power", 0.3, 1.0), ("power", 0.4, 1.0), ("power", 0.5, 1.0), ("power", 0.6, 1.0)],
-            "sat_choice_optuna": ["power"],
-            "power_k_optuna": [0.3, 0.4, 0.5, 0.6],
-            "log_k_optuna": [1.0],
             "default_sat": "power",
             "default_param": 0.4,
         }
@@ -1392,9 +1367,6 @@ def get_channel_parameter_search_space(channel_name: str) -> Dict[str, Any]:
             "decays": [0.30, 0.35, 0.40, 0.45, 0.50, 0.55, 0.60],
             "horizons": [1, 2, 3],
             "saturations": [("power", 0.4, 1.0), ("power", 0.5, 1.0), ("power", 0.6, 1.0), ("power", 0.7, 1.0)],
-            "sat_choice_optuna": ["power"],
-            "power_k_optuna": [0.4, 0.5, 0.6, 0.7],
-            "log_k_optuna": [1.0],
             "default_sat": "power",
             "default_param": 0.5,
         }
@@ -1406,12 +1378,37 @@ def get_channel_parameter_search_space(channel_name: str) -> Dict[str, Any]:
         "decays": [0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50, 0.55, 0.60, 0.65, 0.70],
         "horizons": [1, 2, 3, 4],
         "saturations": [("none", 0.5, 1.0), ("log", 0.5, 0.8), ("log", 0.5, 1.0), ("log", 0.5, 1.2), ("power", 0.4, 1.0), ("power", 0.5, 1.0), ("power", 0.6, 1.0)],
-        "sat_choice_optuna": ["none", "log", "power"],
-        "power_k_optuna": [0.4, 0.5, 0.6],
-        "log_k_optuna": [0.8, 1.0, 1.2],
         "default_sat": "log",
         "default_param": 1.0,
     }
+
+
+def _fast_ols_fit(X: np.ndarray, y: np.ndarray, target_col_idx: int = 1) -> Tuple[float, float]:
+    """
+    Computes exact OLS regression y ~ X (including intercept) via least squares.
+    Returns: (r_squared, beta_target)
+    """
+    n = len(y)
+    if n < 2 or not np.all(np.isfinite(X)) or not np.all(np.isfinite(y)):
+        return 0.0, 0.0
+
+    ss_tot = float(np.sum((y - np.mean(y)) ** 2))
+    if ss_tot <= 1e-12:
+        return 0.0, 0.0
+
+    try:
+        coef, residuals, rank, s = np.linalg.lstsq(X, y, rcond=None)
+        if len(residuals) > 0 and np.isfinite(residuals[0]):
+            ss_res = float(residuals[0])
+        else:
+            y_hat = X @ coef
+            ss_res = float(np.sum((y - y_hat) ** 2))
+
+        r2 = max(0.0, min(1.0, 1.0 - (ss_res / ss_tot)))
+        beta = float(coef[target_col_idx]) if target_col_idx < len(coef) else 0.0
+        return float(r2), beta
+    except Exception:
+        return 0.0, 0.0
 
 
 def auto_select_channel_params(
@@ -1421,6 +1418,10 @@ def auto_select_channel_params(
     dependent_variable: str,
     pop_column: Optional[str] = None,
 ) -> Dict[str, Any]:
+    """
+    Auto-select optimal parameters for a channel by running an OLS regression model
+    for each parameter combination and choosing the highest R-squared fit within benchmark bounds.
+    """
     if channel not in df.columns or dependent_variable not in df.columns:
         return {
             "Channel Name": channel,
@@ -1434,72 +1435,354 @@ def auto_select_channel_params(
             "fit_score": 0.0,
         }
 
-    space = get_channel_parameter_search_space(channel)
-    y = pd.to_numeric(df[dependent_variable], errors="coerce").fillna(0.0)
-    best_score = -1.0
-    best_cfg = {
+    tuned = run_grid_search_channel_tuning(
+        df=df,
+        channel=channel,
+        geo_column=geo_column,
+        dependent_variable=dependent_variable,
+        pop_column=pop_column,
+    )
+
+    sat_fn = tuned.get("saturation", "none")
+    return {
         "Channel Name": channel,
-        "Normalization": "none",
-        "Adstock": space["decays"][0],
-        "Lags": space["horizons"][0],
-        "Saturation Function": space["default_sat"].capitalize() if space["default_sat"] != "none" else None,
-        "Power (k)": space["default_param"] if space["default_sat"] == "power" else 0.5,
-        "Log (k)": space["default_param"] if space["default_sat"] == "log" else 1.0,
+        "Normalization": tuned.get("normalization", "none"),
+        "Adstock": tuned.get("decay", 0.5),
+        "Lags": tuned.get("horizon", 2),
+        "Lag": tuned.get("lag", 0),
+        "Saturation Function": sat_fn.capitalize() if sat_fn != "none" else None,
+        "Power (k)": tuned.get("param", 0.5) if sat_fn == "power" else 0.5,
+        "Log (k)": tuned.get("param", 1.0) if sat_fn == "log" else 1.0,
         "auto_selected": True,
-        "fit_score": 0.0,
+        "fit_score": round(tuned.get("r2_score", 0.0), 4),
     }
 
-    norm_candidates = ["none", "minmax", "zscore", "iqr"]
-    if pop_column and pop_column in df.columns:
-        norm_candidates.append("population")
 
-    for norm in norm_candidates:
-        for lag in space["lags"]:
-            for ads in space["decays"]:
-                tested_horizons = [1] if ads == 0.0 else space["horizons"]
-                for hor in tested_horizons:
-                    for sat_fn, p_k, l_k in space["saturations"]:
-                        try:
-                            df_work = df.copy()
-                            primary_geo = geo_column[0] if isinstance(geo_column, list) and len(geo_column) > 0 else geo_column
-                            if lag > 0:
-                                if primary_geo and primary_geo in df_work.columns:
-                                    df_work[channel] = df_work.groupby(primary_geo)[channel].shift(lag, fill_value=0.0)
-                                else:
-                                    df_work[channel] = df_work[channel].shift(lag, fill_value=0.0)
+def run_grid_search_channel_tuning(
+    df: pd.DataFrame,
+    channel: str,
+    geo_column: Optional[str],
+    dependent_variable: str,
+    date_column: Optional[str] = None,
+    pop_column: Optional[str] = None,
+    current_config: Optional[Dict[str, Any]] = None,
+    other_channels_transformed: Optional[Dict[str, np.ndarray]] = None,
+) -> Dict[str, Any]:
+    """
+    Exhaustive Multi-Dimensional Grid Search Engine using an OLS Model.
+    For each candidate parameter set, fits an OLS regression model with the candidate channel
+    (plus other transformed channels if present) against the dependent variable, evaluating the resulting R-squared.
+    """
+    if channel not in df.columns or dependent_variable not in df.columns:
+        raise ValueError(f"Channel '{channel}' or Target Variable '{dependent_variable}' not found in dataset.")
 
-                            cand_s = transform_single_channel(
-                                df=df_work,
-                                channel=channel,
-                                geo_column=geo_column,
-                                normalization=norm,
-                                pop_column=pop_column,
-                                adstock_coeff=ads,
-                                lags=hor,
-                                sat_function=sat_fn if sat_fn != "none" else None,
-                                power_k=p_k,
-                                log_k=l_k,
-                            )
-                            r = cand_s.corr(y)
-                            score = abs(float(r)) if pd.notna(r) else 0.0
+    y_series = pd.to_numeric(df[dependent_variable], errors="coerce").fillna(0.0).values
+    n_records = len(y_series)
+    primary_geo = geo_column[0] if isinstance(geo_column, list) and len(geo_column) > 0 else geo_column
 
-                            if score > best_score:
-                                best_score = score
-                                best_cfg = {
-                                    "Channel Name": channel,
-                                    "Normalization": norm,
-                                    "Adstock": ads if ads > 0 else 0.0,
-                                    "Lags": hor if hor > 0 else 1,
-                                    "Saturation Function": sat_fn.capitalize() if sat_fn != "none" else None,
-                                    "Power (k)": p_k,
-                                    "Log (k)": l_k,
-                                    "auto_selected": True,
-                                    "fit_score": round(score, 4),
-                                }
-                        except Exception:
+    # Pre-build background matrix for any other active channels in OLS
+    other_cols_mat = []
+    if other_channels_transformed:
+        for ch_name, arr in other_channels_transformed.items():
+            if ch_name != channel and len(arr) == n_records:
+                other_cols_mat.append(arr)
+
+    # 1. Score current user baseline config with OLS
+    cur_norm = "none"
+    cur_decay = 0.5
+    cur_horizon = 2
+    cur_lag = 0
+    cur_sat = "none"
+    cur_param = 1.0
+
+    if current_config and isinstance(current_config, dict):
+        cur_norm = current_config.get("normalization", "none")
+        cur_decay = float(current_config.get("decay", 0.5) if current_config.get("decay") is not None else 0.5)
+        cur_horizon = int(current_config.get("horizon", 2) if current_config.get("horizon") is not None else 2)
+        cur_lag = int(current_config.get("lag", 0) if current_config.get("lag") is not None else 0)
+        cur_sat = str(current_config.get("saturation", "none") or "none").lower()
+        cur_param = float(current_config.get("param", 1.0) if current_config.get("param") is not None else 1.0)
+
+    current_params_summary = {
+        "normalization": cur_norm,
+        "decay": cur_decay,
+        "horizon": cur_horizon,
+        "lag": cur_lag,
+        "saturation": cur_sat,
+        "param": cur_param,
+    }
+
+    try:
+        df_cur = df.copy()
+        if cur_lag > 0:
+            if primary_geo and primary_geo in df_cur.columns:
+                df_cur[channel] = df_cur.groupby(primary_geo)[channel].shift(cur_lag, fill_value=0.0)
+            else:
+                df_cur[channel] = df_cur[channel].shift(cur_lag, fill_value=0.0)
+        cur_pop = (pd.to_numeric(df_cur[pop_column], errors="coerce").fillna(1.0)
+        if (isinstance(pop_column, str) and pop_column in df_cur.columns)
+        else (pop_column if isinstance(pop_column, pd.Series) else None))
+        cur_trans = transform_single_channel(
+            df=df_cur,
+            channel=channel,
+            geo_column=geo_column,
+            normalization=cur_norm,
+            pop_column=cur_pop,
+            adstock_coeff=cur_decay,
+            lags=cur_horizon,
+            sat_function=cur_sat if cur_sat != "none" else None,
+            power_k=cur_param if cur_sat == "power" else 0.5,
+            log_k=cur_param if cur_sat == "log" else 1.0,
+        ).fillna(0.0).values
+
+        X_cur = [np.ones(n_records), cur_trans] + other_cols_mat
+        X_cur_mat = np.column_stack(X_cur)
+        current_r2, _ = _fast_ols_fit(X_cur_mat, y_series, target_col_idx=1)
+    except Exception:
+        current_r2 = 0.0
+
+    space = get_channel_parameter_search_space(channel)
+
+    norm_grid = ["none", "minmax", "zscore", "iqr"]
+    lag_grid = space["lags"]
+    decay_grid = space["decays"]
+    horizon_grid = space["horizons"]
+    sat_grid = space["saturations"]
+
+    leaderboard = []
+    eval_count = 0
+
+    for lag in lag_grid:
+        df_shifted = df.copy()
+        if lag > 0:
+            if primary_geo and primary_geo in df_shifted.columns:
+                df_shifted[channel] = df_shifted.groupby(primary_geo)[channel].shift(lag, fill_value=0.0)
+            else:
+                df_shifted[channel] = df_shifted[channel].shift(lag, fill_value=0.0)
+        
+
+        for norm in norm_grid:
+            raw_s = df_shifted[channel]
+            pop_s = (
+                pd.to_numeric(df_shifted[pop_column], errors="coerce").fillna(1.0)
+                if (isinstance(pop_column, str) and pop_column in df_shifted.columns)
+                else (pop_column if isinstance(pop_column, pd.Series) else None)
+            )
+            norm_s = normalize_series_vectorized(raw_s, norm, pop_s)
+            for decay in decay_grid:
+                tested_horizons = [1] if decay == 0.0 else horizon_grid
+
+                for horizon in tested_horizons:
+                    if decay > 0.0 and horizon > 0:
+                        if primary_geo and primary_geo in df_shifted.columns:
+                            df_temp = pd.DataFrame({"geo": df_shifted[primary_geo].astype(str), "val": norm_s.values})
+                            adstocked = df_temp.groupby("geo", sort=False)["val"].transform(
+                                lambda s: geometric_adstock(s.values, horizon, decay)
+                            ).values
+                        else:
+                            adstocked = geometric_adstock(norm_s.values, horizon, decay)
+                    else:
+                        adstocked = norm_s.values
+
+                    for sat_fn, power_k, log_k in sat_grid:
+                        eval_count += 1
+                        trans = apply_saturation(
+                            adstocked,
+                            sat_fn if sat_fn != "none" else None,
+                            power_k=power_k,
+                            log_k=log_k,
+                        )
+
+                        trans_clean = np.nan_to_num(trans, nan=0.0, posinf=0.0, neginf=0.0)
+                        if np.std(trans_clean) == 0:
                             continue
 
-    return best_cfg
+                        # Construct OLS design matrix with intercept, candidate channel, and other active tactics
+                        X_cand = [np.ones(n_records), trans_clean] + other_cols_mat
+                        X_cand_mat = np.column_stack(X_cand)
+
+                        r2_score, beta_val = _fast_ols_fit(X_cand_mat, y_series, target_col_idx=1)
+
+                        # Prioritize positive marketing slopes while maximizing OLS R-squared
+                        rank_metric = r2_score if beta_val > 0 else (r2_score - 1.0)
+
+                        param_val = power_k if sat_fn == "power" else (log_k if sat_fn == "log" else 1.0)
+                        leaderboard.append({
+                            "normalization": norm,
+                            "decay": float(decay),
+                            "horizon": int(horizon),
+                            "lag": int(lag),
+                            "saturation": sat_fn,
+                            "param": float(param_val),
+                            "r2_score": round(r2_score, 4),
+                            "correlation_score": round(r2_score, 4),  # backwards compatibility
+                            "rank_metric": rank_metric,
+                        })
+
+    leaderboard.sort(key=lambda x: x["rank_metric"], reverse=True)
+    best = leaderboard[0] if leaderboard else {
+        "normalization": "none",
+        "decay": float(decay_grid[0]),
+        "horizon": int(horizon_grid[0]),
+        "lag": int(lag_grid[0]),
+        "saturation": space["default_sat"],
+        "param": float(space["default_param"]),
+        "r2_score": round(current_r2, 4),
+        "correlation_score": round(current_r2, 4),
+    }
+
+    top_3_clean = []
+    seen_combos = set()
+    for item in leaderboard:
+        sig = (item["decay"], item["horizon"], item["lag"], item["saturation"], item["param"])
+        if sig not in seen_combos:
+            seen_combos.add(sig)
+            top_3_clean.append({
+                "normalization": item["normalization"],
+                "decay": item["decay"],
+                "horizon": item["horizon"],
+                "lag": item["lag"],
+                "saturation": item["saturation"],
+                "param": item["param"],
+                "r2_score": item["r2_score"],
+                "correlation_score": item["r2_score"],
+            })
+        if len(top_3_clean) >= 3:
+            break
+
+    gain = round(best["r2_score"] - current_r2, 4)
+
+    return {
+        "channel": channel,
+        "rule_description": space["rule_description"],
+        "current_config": current_params_summary,
+        "current_r2": round(current_r2, 4),
+        "current_correlation": round(current_r2, 4),
+        "normalization": best["normalization"],
+        "decay": best["decay"],
+        "horizon": best["horizon"],
+        "lag": best["lag"],
+        "saturation": best["saturation"],
+        "param": best["param"],
+        "r2_score": best["r2_score"],
+        "correlation_score": best["r2_score"],
+        "r2_gain": gain,
+        "correlation_gain": gain,
+        "total_evaluations": eval_count,
+        "top_3_leaderboard": top_3_clean,
+        "source": "auto",
+    }
+
+
+def run_grid_search_batch_tuning(
+    df: pd.DataFrame,
+    channels: List[str],
+    geo_column: Optional[str],
+    dependent_variable: str,
+    date_column: Optional[str] = None,
+    pop_column: Optional[str] = None,
+    current_configs: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """
+    Batch Grid Search running OLS regression across all selected channels.
+    Uses iterative coordinate sweeps so each channel's OLS fit accounts for the presence of the other channels.
+    """
+    results = {}
+    total_evals = 0
+    current_configs = current_configs or {}
+    primary_geo = geo_column[0] if isinstance(geo_column, list) and len(geo_column) > 0 else geo_column
+
+    active_channels = [c for c in channels if c in df.columns]
+
+    # Pre-compute initial transformed series for all channels based on current configs
+    active_transformed: Dict[str, np.ndarray] = {}
+    for ch in active_channels:
+        cfg = current_configs.get(ch, {})
+        c_norm = cfg.get("normalization", "none")
+        c_decay = float(cfg.get("decay", 0.5) if cfg.get("decay") is not None else 0.5)
+        c_horizon = int(cfg.get("horizon", 2) if cfg.get("horizon") is not None else 2)
+        c_lag = int(cfg.get("lag", 0) if cfg.get("lag") is not None else 0)
+        c_sat = str(cfg.get("saturation", "none") or "none").lower()
+        c_param = float(cfg.get("param", 1.0) if cfg.get("param") is not None else 1.0)
+
+        df_c = df.copy()
+        if c_lag > 0:
+            if primary_geo and primary_geo in df_c.columns:
+                df_c[ch] = df_c.groupby(primary_geo)[ch].shift(c_lag, fill_value=0.0)
+            else:
+                df_c[ch] = df_c[ch].shift(c_lag, fill_value=0.0)
+
+        pop_s = (pd.to_numeric(df_c[pop_column], errors="coerce").fillna(1.0)
+            if (isinstance(pop_column, str) and pop_column in df_c.columns)
+            else (pop_column if isinstance(pop_column, pd.Series) else None))        
+        active_transformed[ch] = transform_single_channel(
+            df=df_c,
+            channel=ch,
+            geo_column=geo_column,
+            normalization=c_norm,
+            pop_column=pop_s,
+            adstock_coeff=c_decay,
+            lags=c_horizon,
+            sat_function=c_sat if c_sat != "none" else None,
+            power_k=c_param if c_sat == "power" else 0.5,
+            log_k=c_param if c_sat == "log" else 1.0,
+        ).fillna(0.0).values
+
+    # Sequential coordinate sweep: tune channel i in the OLS model alongside the other channels
+    for ch in active_channels:
+        try:
+            other_transformed = {c: active_transformed[c] for c in active_channels if c != ch}
+            ch_res = run_grid_search_channel_tuning(
+                df=df,
+                channel=ch,
+                geo_column=geo_column,
+                dependent_variable=dependent_variable,
+                date_column=date_column,
+                pop_column=pop_column,
+                current_config=current_configs.get(ch),
+                other_channels_transformed=other_transformed,
+            )
+            results[ch] = ch_res
+            total_evals += ch_res.get("total_evaluations", 0)
+
+            # Update channel's transformed series in active_transformed for subsequent channels
+            best_norm = ch_res["normalization"]
+            best_decay = ch_res["decay"]
+            best_horizon = ch_res["horizon"]
+            best_lag = ch_res["lag"]
+            best_sat = ch_res["saturation"]
+            best_param = ch_res["param"]
+
+            df_best = df.copy()
+            if best_lag > 0:
+                if primary_geo and primary_geo in df_best.columns:
+                    df_best[ch] = df_best.groupby(primary_geo)[ch].shift(best_lag, fill_value=0.0)
+                else:
+                    df_best[ch] = df_best[ch].shift(best_lag, fill_value=0.0)
+
+            pop_s = (pd.to_numeric(df_best[pop_column], errors="coerce").fillna(1.0)
+                if (isinstance(pop_column, str) and pop_column in df_best.columns)
+                else (pop_column if isinstance(pop_column, pd.Series) else None))            
+            active_transformed[ch] = transform_single_channel(
+                df=df_best,
+                channel=ch,
+                geo_column=geo_column,
+                normalization=best_norm,
+                pop_column=pop_s,
+                adstock_coeff=best_decay,
+                lags=best_horizon,
+                sat_function=best_sat if best_sat != "none" else None,
+                power_k=best_param if best_sat == "power" else 0.5,
+                log_k=best_param if best_sat == "log" else 1.0,
+            ).fillna(0.0).values
+        except Exception as e:
+            results[ch] = {"channel": ch, "error": str(e)}
+
+    return {
+        "channels_optimized": len(results),
+        "total_permutations_evaluated": total_evals,
+        "results": results,
+    }
 
 
 def apply_full_transformations_pipeline(
@@ -1550,8 +1833,12 @@ def apply_full_transformations_pipeline(
         channel = t.get("Channel Name")
         if not channel or channel not in df_out.columns:
             continue
+        ch_pop = t.get("pop_column")
+        if ch_pop is None:
+            ch_pop = t.get("Population Column")
+        if ch_pop is None:
+            ch_pop = pop_column
 
-        ch_pop = t.get("pop_column") or t.get("Population Column") or pop_column
         lag_shift = int(t.get("Lag", 0)) if pd.notna(t.get("Lag")) else 0
 
         df_channel_work = df_out.copy()
@@ -1755,241 +2042,6 @@ def run_optuna_channel_tuning(
     }
 
 
-def run_grid_search_channel_tuning(
-    df: pd.DataFrame,
-    channel: str,
-    geo_column: Optional[str],
-    dependent_variable: str,
-    date_column: Optional[str] = None,
-    pop_column: Optional[str] = None,
-    current_config: Optional[Dict[str, Any]] = None,
-) -> Dict[str, Any]:
-    """
-    Exhaustive Multi-Dimensional Grid Search Engine returning current vs optimized comparison and leaderboard.
-    """
-    if channel not in df.columns or dependent_variable not in df.columns:
-        raise ValueError(f"Channel '{channel}' or Target Variable '{dependent_variable}' not found in dataset.")
-
-    y_series = pd.to_numeric(df[dependent_variable], errors="coerce").fillna(0.0).values
-    raw_channel_s = pd.to_numeric(df[channel], errors="coerce").fillna(0.0).values
-    
-    # Baseline raw correlation
-    if np.std(raw_channel_s) > 0 and np.std(y_series) > 0:
-        raw_corr_val = float(np.corrcoef(raw_channel_s, y_series)[0, 1])
-        raw_corr = abs(raw_corr_val) if not np.isnan(raw_corr_val) else 0.0
-    else:
-        raw_corr = 0.0
-
-    primary_geo = geo_column[0] if isinstance(geo_column, list) and len(geo_column) > 0 else geo_column
-
-    # Score current user config
-    current_corr = raw_corr
-    current_params_summary = {
-        "normalization": "none",
-        "decay": 0.5,
-        "horizon": 2,
-        "lag": 0,
-        "saturation": "none",
-        "param": 1.0,
-    }
-    if current_config and isinstance(current_config, dict):
-        cur_norm = current_config.get("normalization", "none")
-        cur_decay = float(current_config.get("decay", 0.5) if current_config.get("decay") is not None else 0.5)
-        cur_horizon = int(current_config.get("horizon", 2) if current_config.get("horizon") is not None else 2)
-        cur_lag = int(current_config.get("lag", 0) if current_config.get("lag") is not None else 0)
-        cur_sat = str(current_config.get("saturation", "none") or "none").lower()
-        cur_param = float(current_config.get("param", 1.0) if current_config.get("param") is not None else 1.0)
-        cur_p = cur_param if cur_sat == "power" else 0.5
-        cur_k = cur_param if cur_sat == "log" else 1.0
-
-        current_params_summary = {
-            "normalization": cur_norm,
-            "decay": cur_decay,
-            "horizon": cur_horizon,
-            "lag": cur_lag,
-            "saturation": cur_sat,
-            "param": cur_param,
-        }
-
-        try:
-            df_cur = df.copy()
-            if cur_lag > 0:
-                if primary_geo and primary_geo in df_cur.columns:
-                    df_cur[channel] = df_cur.groupby(primary_geo)[channel].shift(cur_lag, fill_value=0.0)
-                else:
-                    df_cur[channel] = df_cur[channel].shift(cur_lag, fill_value=0.0)
-
-            cur_pop = None
-            if pop_column and isinstance(pop_column, str) and pop_column in df_cur.columns:
-                cur_pop = pd.to_numeric(df_cur[pop_column], errors="coerce").fillna(1.0)
-
-            cur_trans = transform_single_channel(
-                df=df_cur,
-                channel=channel,
-                geo_column=geo_column,
-                normalization=cur_norm,
-                pop_column=cur_pop,
-                adstock_coeff=cur_decay,
-                lags=cur_horizon,
-                sat_function=cur_sat if cur_sat != "none" else None,
-                power_k=cur_p,
-                log_k=cur_k,
-            ).fillna(0.0).values
-
-            if np.std(cur_trans) > 0 and np.std(y_series) > 0:
-                c_val = float(np.corrcoef(cur_trans, y_series)[0, 1])
-                current_corr = round(abs(c_val), 4) if not np.isnan(c_val) else raw_corr
-        except Exception:
-            current_corr = raw_corr
-
-    space = get_channel_parameter_search_space(channel)
-
-    norm_grid = ["none", "minmax", "zscore", "iqr"]
-    lag_grid = space["lags"]
-    decay_grid = space["decays"]
-    horizon_grid = space["horizons"]
-    sat_grid = space["saturations"]
-
-    leaderboard = []
-    eval_count = 0
-
-    for lag in lag_grid:
-        df_shifted = df.copy()
-        if lag > 0:
-            if primary_geo and primary_geo in df_shifted.columns:
-                df_shifted[channel] = df_shifted.groupby(primary_geo)[channel].shift(lag, fill_value=0.0)
-            else:
-                df_shifted[channel] = df_shifted[channel].shift(lag, fill_value=0.0)
-
-        for norm in norm_grid:
-            raw_s = df_shifted[channel]
-            pop_s = None
-            if pop_column and isinstance(pop_column, str) and pop_column in df_shifted.columns:
-                pop_s = pd.to_numeric(df_shifted[pop_column], errors="coerce").fillna(1.0)
-            norm_s = normalize_series_vectorized(raw_s, norm, pop_s)
-
-            for decay in decay_grid:
-                tested_horizons = [1] if decay == 0.0 else horizon_grid
-
-                for horizon in tested_horizons:
-                    if decay > 0.0 and horizon > 0:
-                        if primary_geo and primary_geo in df_shifted.columns:
-                            df_temp = pd.DataFrame({"geo": df_shifted[primary_geo].astype(str), "val": norm_s.values})
-                            adstocked = df_temp.groupby("geo", sort=False)["val"].transform(
-                                lambda s: geometric_adstock(s.values, horizon, decay)
-                            ).values
-                        else:
-                            adstocked = geometric_adstock(norm_s.values, horizon, decay)
-                    else:
-                        adstocked = norm_s.values
-
-                    for sat_fn, power_k, log_k in sat_grid:
-                        eval_count += 1
-                        trans = apply_saturation(
-                            adstocked,
-                            sat_fn if sat_fn != "none" else None,
-                            power_k=power_k,
-                            log_k=log_k,
-                        )
-
-                        trans_clean = np.nan_to_num(trans, nan=0.0, posinf=0.0, neginf=0.0)
-                        if np.std(trans_clean) == 0:
-                            continue
-
-                        corr = float(np.corrcoef(trans_clean, y_series)[0, 1])
-                        score = abs(corr) if not np.isnan(corr) else 0.0
-
-                        param_val = power_k if sat_fn == "power" else (log_k if sat_fn == "log" else 1.0)
-                        leaderboard.append({
-                            "normalization": norm,
-                            "decay": float(decay),
-                            "horizon": int(horizon),
-                            "lag": int(lag),
-                            "saturation": sat_fn,
-                            "param": float(param_val),
-                            "correlation_score": round(score, 4),
-                        })
-
-    leaderboard.sort(key=lambda x: x["correlation_score"], reverse=True)
-    best = leaderboard[0] if leaderboard else {
-        "normalization": "none",
-        "decay": float(decay_grid[0]),
-        "horizon": int(horizon_grid[0]),
-        "lag": int(lag_grid[0]),
-        "saturation": space["default_sat"],
-        "param": float(space["default_param"]),
-        "correlation_score": raw_corr,
-    }
-
-    top_3_clean = []
-    seen_combos = set()
-    for item in leaderboard:
-        sig = (item["decay"], item["horizon"], item["lag"], item["saturation"], item["param"])
-        if sig not in seen_combos:
-            seen_combos.add(sig)
-            top_3_clean.append(item)
-        if len(top_3_clean) >= 3:
-            break
-
-    gain = round(best["correlation_score"] - current_corr, 4)
-
-    return {
-        "channel": channel,
-        "rule_description": space["rule_description"],
-        "current_config": current_params_summary,
-        "current_correlation": round(current_corr, 4),
-        "normalization": best["normalization"],
-        "decay": best["decay"],
-        "horizon": best["horizon"],
-        "lag": best["lag"],
-        "saturation": best["saturation"],
-        "param": best["param"],
-        "raw_correlation": round(raw_corr, 4),
-        "correlation_score": best["correlation_score"],
-        "correlation_gain": gain,
-        "total_evaluations": eval_count,
-        "top_3_leaderboard": top_3_clean,
-        "source": "auto",
-    }
-
-
-def run_grid_search_batch_tuning(
-    df: pd.DataFrame,
-    channels: List[str],
-    geo_column: Optional[str],
-    dependent_variable: str,
-    date_column: Optional[str] = None,
-    pop_column: Optional[str] = None,
-    current_configs: Optional[Dict[str, Any]] = None,
-) -> Dict[str, Any]:
-    results = {}
-    total_evals = 0
-    current_configs = current_configs or {}
-
-    for ch in channels:
-        if ch in df.columns:
-            try:
-                ch_res = run_grid_search_channel_tuning(
-                    df=df,
-                    channel=ch,
-                    geo_column=geo_column,
-                    dependent_variable=dependent_variable,
-                    date_column=date_column,
-                    pop_column=pop_column,
-                    current_config=current_configs.get(ch),
-                )
-                results[ch] = ch_res
-                total_evals += ch_res.get("total_evaluations", 0)
-            except Exception as e:
-                results[ch] = {"channel": ch, "error": str(e)}
-
-    return {
-        "channels_optimized": len(results),
-        "total_permutations_evaluated": total_evals,
-        "results": results,
-    }
-
-
 def run_optuna_optimization(
     df: pd.DataFrame,
     geo_column: str,
@@ -2134,7 +2186,7 @@ def optuna_params_to_transform_rows(channels_cfg: List[Dict], best_params: Dict)
 
 
 # ---------------------------------------------------------------------------
-# MODELLING REGRESSION ENGINES (WITH FULL STATISTICAL INFERENCE FOR OLS & RIDGE)
+# MODELLING REGRESSION ENGINES
 # ---------------------------------------------------------------------------
 
 LAMBDA_CAP = 0.95
@@ -2353,7 +2405,7 @@ def _build_stage2_coefficients_table(
     df_copy["const"] = 1.0
     gran_copy["const"] = 1.0
     coefficients = pd.DataFrame({"Variable": params_series.index, "Coefficient": [float(v) for v in params_series.values]})
-    
+
     def calc_raw(var):
         raw_name = var.replace("_transformed", "")
         if raw_name in gran_copy.columns:
@@ -2752,4 +2804,4 @@ def create_response_curve(
         prev_impactable = impactable_nation
 
     return pd.DataFrame(rows)
-
+ 

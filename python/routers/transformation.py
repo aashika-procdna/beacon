@@ -128,6 +128,33 @@ async def grid_search_batch_channels(payload: dict):
         raise HTTPException(status_code=400, detail=f"Batch grid search optimization failed: {str(e)}")
 
 
+@router.post("/auto-select")
+async def auto_select_route(payload: dict):
+    try:
+        df = _parse_csv(payload["csv_data"])
+        channels = payload.get("channels", [])
+        geo_col = _sanitize_col_param(payload.get("geo_column"))
+        dep_var = _sanitize_col_param(payload.get("dependent_variable"))
+        pop_col = _sanitize_col_param(payload.get("pop_column")) or None
+
+        channels = [c for c in channels if c != dep_var and c in df.columns]
+
+        recommendations = []
+        for ch in channels:
+            cfg = auto_select_channel_params(
+                df=df,
+                channel=ch,
+                geo_column=geo_col,
+                dependent_variable=dep_var,
+                pop_column=pop_col,
+            )
+            recommendations.append(cfg)
+
+        return {"recommendations": recommendations}
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"Auto-select failed: {str(e)}")
+
+
 @router.post("/apply")
 async def apply_transformations(payload: dict):
     try:
