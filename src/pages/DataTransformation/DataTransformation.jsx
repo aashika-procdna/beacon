@@ -366,7 +366,7 @@ function DataTransformation() {
     ? inspectVar
     : (selectedList[0] || '');
 
-  // ── Overall Multi-Channel Auto-Configuration Logic ────────────────────────
+  // ── Multi-Channel OLS R² Optimization Logic ───────────────────────────────
   const handleOpenBatchModal = () => {
     if (!dependentVars.length) {
       setApplyError('Please designate a Dependent Variable (Sales KPI) in Step 2 first.');
@@ -403,7 +403,7 @@ function DataTransformation() {
       setBatchResults(res.results || {});
       setBatchAppliedChannels(new Set(Object.keys(res.results || {})));
     } catch (err) {
-      setBatchError(problemMessage(err, 'Multi-channel Grid Search parameter tuning failed.'));
+      setBatchError(problemMessage(err, 'Multi-channel OLS Grid Search parameter tuning failed.'));
     } finally {
       setIsBatchTuning(false);
     }
@@ -1067,7 +1067,7 @@ function DataTransformation() {
                   <p className="transform-section-title">Transformation Configuration Table</p>
                   <p className="transform-section-desc">
                     Configure Normalization, Adstock Decay, Adstock Horizon, Lag, and Saturation curves per channel.
-                    Click <strong>Auto Configure Channels (Grid Search)</strong> to optimize parameters across your selected marketing channels with full mathematical transparency.
+                    Click <strong>Auto Configure Channels (Grid Search)</strong> to optimize parameters across your selected marketing channels by running multivariate OLS regressions to maximize R-squared with full mathematical transparency.
                   </p>
 
                   <div className="step-toolbar">
@@ -1075,7 +1075,7 @@ function DataTransformation() {
                       type="button"
                       className="auto-config-master-btn"
                       onClick={handleOpenBatchModal}
-                      title="Run transparent Grid Search across selected channels"
+                      title="Run transparent OLS regression grid search across selected channels"
                     >
                       Auto Configure Channels (Grid Search)
                     </button>
@@ -1296,6 +1296,42 @@ function DataTransformation() {
                     </table>
                   </div>
 
+                  {guidanceFor && (
+                    <div className="guidance-panel">
+                      <div className="guidance-head">
+                        <div>
+                          <p className="guidance-title">
+                            Pharmaceutical Domain Guidance: {guidanceFor} ({getChannelGuidance(guidanceFor).tacticType})
+                          </p>
+                          <p className="guidance-rationale">{getChannelGuidance(guidanceFor).rationale}</p>
+                        </div>
+                        <button type="button" className="guidance-close" onClick={() => setGuidanceFor('')}>✕</button>
+                      </div>
+                      <div className="guidance-grid">
+                        <div><span>Benchmark Decay</span><strong>{getChannelGuidance(guidanceFor).adstockDecay}</strong></div>
+                        <div><span>Benchmark Horizon</span><strong>{getChannelGuidance(guidanceFor).adstockHorizon}</strong></div>
+                        <div><span>Benchmark Saturation</span><strong>{getChannelGuidance(guidanceFor).saturation}</strong></div>
+                      </div>
+                      <button
+                        type="button"
+                        className="mapping-btn secondary small"
+                        onClick={() => {
+                          const sug = getChannelGuidance(guidanceFor).suggested;
+                          updateConfig(guidanceFor, {
+                            normalization: sug.normalization,
+                            decay: sug.decay,
+                            horizon: sug.horizon,
+                            saturation: sug.saturation,
+                            param: sug.param,
+                            source: 'manual',
+                          });
+                        }}
+                      >
+                        Apply Benchmark Values
+                      </button>
+                    </div>
+                  )}
+
                   {/* ── Transparent Multi-Channel Grid Search Modal ── */}
                   {batchModalOpen && (
                     <div className="modal-overlay" onClick={() => setBatchModalOpen(false)}>
@@ -1303,10 +1339,10 @@ function DataTransformation() {
                         <div className="optuna-modal-head">
                           <div>
                             <p className="optuna-modal-title">
-                              Multi-Channel Grid Search Parameter Optimization
+                              Multi-Channel Grid Search Parameter Optimization (OLS R²)
                             </p>
                             <p className="optuna-modal-subtitle">
-                              Exhaustively evaluate all parameter combinations within strict pharmaceutical benchmark constraints against <strong>{dependentVars[0]}</strong>
+                              Exhaustively evaluate parameter combinations within strict pharmaceutical benchmark constraints to maximize multivariate OLS regression R² against <strong>{dependentVars[0]}</strong>
                             </p>
                           </div>
                           <button type="button" className="optuna-modal-close" onClick={() => setBatchModalOpen(false)}>✕</button>
@@ -1360,14 +1396,14 @@ function DataTransformation() {
                               disabled={isBatchTuning || !batchSelectedChannels.length}
                               onClick={handleRunBatchGridSearch}
                             >
-                              {isBatchTuning ? 'Evaluating Search Spaces...' : `Run Grid Search (${batchSelectedChannels.length} Channels)`}
+                              {isBatchTuning ? 'Fitting OLS Models across Search Spaces...' : `Run Grid Search (${batchSelectedChannels.length} Channels)`}
                             </button>
                           </div>
 
                           {isBatchTuning && (
                             <div className="optuna-tuning-state">
                               <span className="loading-spinner" aria-hidden="true" />
-                              <p>Evaluating multi-dimensional parameter grids against {dependentVars[0]}...</p>
+                              <p>Evaluating multivariate OLS regression models and R² gains against {dependentVars[0]}...</p>
                             </div>
                           )}
 
@@ -1390,6 +1426,10 @@ function DataTransformation() {
                                   const isApplied = batchAppliedChannels.has(ch);
                                   const isExpanded = expandedLeaderboards.has(ch);
                                   const cur = r.current_config || {};
+                                  const curR2 = r.current_r2 ?? r.current_correlation ?? 0.0;
+                                  const optR2 = r.r2_score ?? r.correlation_score ?? 0.0;
+                                  const gainVal = r.r2_gain ?? r.correlation_gain ?? 0.0;
+
                                   return (
                                     <div key={ch} className="batch-card">
                                       <div className="batch-card-header">
@@ -1410,11 +1450,11 @@ function DataTransformation() {
                                         </div>
 
                                         <div className="batch-fit-scores">
-                                          <span className="batch-score-label">Current: r = <strong>{r.current_correlation}</strong></span>
+                                          <span className="batch-score-label">Current: R² = <strong>{curR2.toFixed(4)}</strong></span>
                                           <span className="batch-score-arrow">→</span>
-                                          <span className="batch-score-label opt">Grid Search: r = <strong>{r.correlation_score}</strong></span>
-                                          <span className={`batch-gain-badge${r.correlation_gain < 0 ? ' negative' : ''}`}>
-                                            {r.correlation_gain >= 0 ? '+' : ''}{r.correlation_gain} (Δr)
+                                          <span className="batch-score-label opt">Grid Search: R² = <strong>{optR2.toFixed(4)}</strong></span>
+                                          <span className={`batch-gain-badge${gainVal < 0 ? ' negative' : ''}`}>
+                                            {gainVal >= 0 ? '+' : ''}{gainVal.toFixed(4)} (ΔR²)
                                           </span>
                                         </div>
                                       </div>
@@ -1467,7 +1507,7 @@ function DataTransformation() {
 
                                         <div className="batch-card-footer">
                                           <span className="batch-eval-count">
-                                            ✓ {r.total_evaluations} permutations evaluated within {r.rule_description}
+                                            ✓ {r.total_evaluations} OLS permutations evaluated within {r.rule_description}
                                           </span>
                                           <button
                                             type="button"
@@ -1491,7 +1531,7 @@ function DataTransformation() {
                                                   <th>Lag</th>
                                                   <th>Saturation</th>
                                                   <th>Param</th>
-                                                  <th>Fit Score (r)</th>
+                                                  <th>Model R²</th>
                                                 </tr>
                                               </thead>
                                               <tbody>
@@ -1504,7 +1544,7 @@ function DataTransformation() {
                                                     <td>{pluralUnit(row.lag, granularityUnitLabel)}</td>
                                                     <td>{row.saturation}</td>
                                                     <td>{row.param}</td>
-                                                    <td className="score-cell">{row.correlation_score}</td>
+                                                    <td className="score-cell">{row.r2_score ?? row.correlation_score}</td>
                                                   </tr>
                                                 ))}
                                               </tbody>
